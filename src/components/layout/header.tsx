@@ -58,7 +58,7 @@ export function Header({ title = 'Workspace', subtitle = 'KRIA TECH operations' 
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-kria-border bg-kria-900/90 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-14 z-30 lg:top-0 flex h-16 items-center justify-between border-b border-kria-border bg-kria-900/90 px-4 backdrop-blur-xl sm:px-6">
       <div className="min-w-0 pl-10 lg:pl-0">
         <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">{title}</h1>
         <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>
