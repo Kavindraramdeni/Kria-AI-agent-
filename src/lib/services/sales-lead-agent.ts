@@ -319,8 +319,8 @@ ${PROMPT_INJECTION_DEFENSE}
     : 'whatsapp:+91-9392576792'; // KRIA Tech owner fallback
 
   try {
-    const approvalRes = await createApprovalRequest({
-      action_type: 'customer_message',
+    const approvalPayload = {
+      action_type: 'customer_message' as const,
       title: `Quote Approval: ${req.lead_name || 'Lead'} (${quoteCalculation.quantity} pcs of ${quoteCalculation.product_name})`,
       proposed_content: {
         lead_name: req.lead_name || 'Prospective Buyer',
@@ -345,9 +345,12 @@ ${PROMPT_INJECTION_DEFENSE}
       destination: resolvedDestination,
       agent_id: 'sales-agent',
       lead_id: savedLeadId || req.lead_id || null,
-      risk_level: 'medium',
+      risk_level: 'medium' as const,
       requested_by: req.actor_email || null,
-    });
+    };
+    const approvalRes = customClient
+      ? await createApprovalRequest(approvalPayload, customClient)
+      : await createApprovalRequest(approvalPayload);
 
     if (approvalRes.success && approvalRes.data) {
       approvalId = approvalRes.data.id;

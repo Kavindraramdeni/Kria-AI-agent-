@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
 import {
   runB2BBulkOrderWorkflow,
   advanceWorkflow,
@@ -12,18 +13,29 @@ import { getTotalRevenue, getAllOrders } from '@/lib/services/order-tracker';
 
 export const dynamic = 'force-dynamic';
 
+function getServerSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl || supabaseUrl.includes('placeholder')) return undefined;
+  try {
+    return createClient();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * GET /api/workflows/b2b-bulk-order
  * Returns active workflow runs, due/overdue follow-ups, and confirmed order revenue.
  */
 export async function GET() {
   try {
+    const supabase = getServerSupabase();
     const [runs, dueFollowUps, overdueFollowUps, revenue, orders] = await Promise.all([
-      getWorkflowRuns(),
-      getDueFollowUps(),
-      getOverdueFollowUps(),
-      getTotalRevenue(),
-      getAllOrders(),
+      getWorkflowRuns(supabase),
+      getDueFollowUps(supabase),
+      getOverdueFollowUps(supabase),
+      getTotalRevenue(supabase),
+      getAllOrders(supabase),
     ]);
 
     return NextResponse.json({
@@ -54,6 +66,7 @@ export async function GET() {
  */
 export async function POST(req: NextRequest) {
   try {
+    const supabase = getServerSupabase();
     const body = await req.json().catch(() => ({}));
 
     if (body.action === 'advance') {
@@ -67,7 +80,8 @@ export async function POST(req: NextRequest) {
       const result = await advanceWorkflow(
         body.workflow_run_id,
         body.to_stage,
-        body.options || {}
+        body.options || {},
+        supabase
       );
       return NextResponse.json(result, { status: result.success ? 200 : 422 });
     }
@@ -76,7 +90,7 @@ export async function POST(req: NextRequest) {
     const lead = body.lead || {};
     const actor_email: string = body.actor_email || '';
 
-    const result = await runB2BBulkOrderWorkflow({ goal, lead, actor_email });
+    const result = await runB2BBulkOrderWorkflow({ goal, lead, actor_email }, supabase);
 
     return NextResponse.json(result, { status: result.success ? 200 : 422 });
   } catch (err: any) {
