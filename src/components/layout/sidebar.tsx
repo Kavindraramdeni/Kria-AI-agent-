@@ -1,202 +1,168 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Bot,
-  Package,
-  Users,
-  Search,
-  PenTool,
-  TrendingUp,
-  Megaphone,
-  CheckCircle2,
-  BarChart3,
-  History,
-  Settings,
-  Menu,
-  X,
-  ShieldCheck,
-  Zap
+  LayoutDashboard, Bot, Package, Users, Search, PenTool, TrendingUp,
+  Megaphone, CheckCircle2, BarChart3, History, Settings, Menu, X,
+  BriefcaseBusiness, LineChart, Workflow, ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-  isApprovalGate?: boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Overview', href: '/', icon: LayoutDashboard },
-  { label: 'AI Agents', href: '/agents', icon: Bot, badge: '6' },
-  { label: 'Products', href: '/products', icon: Package },
-  { label: 'Leads & CRM', href: '/leads', icon: Users },
-  { label: 'SEO Studio', href: '/seo', icon: Search },
-  { label: 'Content Studio', href: '/content', icon: PenTool },
-  { label: 'Competitor Research', href: '/competitors', icon: TrendingUp },
-  { label: 'Campaigns', href: '/campaigns', icon: Megaphone },
-  { label: 'Approvals', href: '/approvals', icon: CheckCircle2, isApprovalGate: true, badge: 'Gate' },
-  { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { label: 'Activity Logs', href: '/activity', icon: History },
-  { label: 'Settings', href: '/settings', icon: Settings },
+const NAV_GROUPS = [
+  {
+    label: 'WORKSPACE',
+    items: [
+      { label: 'Overview', href: '/', icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: 'BUSINESS',
+    icon: BriefcaseBusiness,
+    items: [
+      { label: 'Leads & CRM', href: '/leads', icon: Users },
+      { label: 'Products', href: '/products', icon: Package },
+    ],
+  },
+  {
+    label: 'GROWTH',
+    icon: LineChart,
+    items: [
+      { label: 'SEO Studio', href: '/seo', icon: Search },
+      { label: 'Content Studio', href: '/content', icon: PenTool },
+      { label: 'Competitor Research', href: '/competitors', icon: TrendingUp },
+      { label: 'Campaigns', href: '/campaigns', icon: Megaphone },
+    ],
+  },
+  {
+    label: 'AI & AUTOMATION',
+    icon: Workflow,
+    items: [
+      { label: 'AI Agents', href: '/agents', icon: Bot },
+    ],
+  },
+  {
+    label: 'CONTROL',
+    icon: ShieldCheck,
+    items: [
+      { label: 'Approvals', href: '/approvals', icon: CheckCircle2 },
+      { label: 'Activity & Audit', href: '/activity', icon: History },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+      { label: 'Settings', href: '/settings', icon: Settings },
+    ],
+  },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Prevent background scrolling when mobile drawer is open
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
+
+  const navigation = (
+    <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      {NAV_GROUPS.map((group) => (
+        <section key={group.label} aria-label={group.label}>
+          <p className="px-3 mb-2 text-[10px] font-semibold tracking-[0.16em] text-slate-500">
+            {group.label}
+          </p>
+          <div className="space-y-1">
+            {group.items.map((item) => {
+              const active = item.href === '/'
+                ? pathname === '/'
+                : pathname === item.href || pathname.startsWith(item.href + '/');
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors',
+                    active
+                      ? 'bg-electric/15 text-white ring-1 ring-inset ring-electric/25'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                  )}
+                >
+                  <Icon className={cn('h-[17px] w-[17px] shrink-0', active ? 'text-electric-light' : 'text-slate-500')} />
+                  <span>{item.label}</span>
+                  {item.href === '/approvals' && (
+                    <span className="ml-auto rounded-full border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
+                      REVIEW
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </nav>
+  );
 
   return (
     <>
-      {/* Mobile Top Navigation Bar (Fixed at top for < lg screens) */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-kria-900 border-b border-kria-border px-4 flex items-center justify-between z-40 shadow-sm">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-lg bg-electric flex items-center justify-center font-black text-white text-xs shadow-glow">
-            K
-          </div>
-          <span className="font-extrabold text-sm text-white tracking-wider">KRIA AI</span>
-          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-electric/20 text-electric-light border border-electric/30 uppercase">
-            Ops
-          </span>
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-kria-border bg-kria-900 px-4 lg:hidden">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="KRIA AI home">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-electric text-sm font-black text-white">K</span>
+          <span className="text-sm font-bold tracking-wide text-white">KRIA AI</span>
         </Link>
-
         <button
+          type="button"
           onClick={() => setMobileOpen(true)}
-          className="p-2 text-slate-300 hover:text-white rounded-lg hover:bg-kria-800 transition-colors focus:outline-none"
-          aria-label="Open Navigation Menu"
+          className="rounded-lg p-2 text-slate-300 hover:bg-white/5 hover:text-white"
+          aria-label="Open navigation"
+          aria-expanded={mobileOpen}
         >
           <Menu className="h-5 w-5" />
         </button>
-      </header>
+      </div>
 
-      {/* Backdrop overlay for mobile drawer */}
       {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 lg:hidden transition-opacity"
+        <button
+          type="button"
+          aria-label="Close navigation overlay"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* Sidebar Container (Fixed left on desktop, Slide-over drawer on mobile) */}
-      <aside
-        className={cn(
-          'fixed top-0 bottom-0 left-0 z-50 w-64 bg-kria-900 border-r border-kria-border flex flex-col transition-transform duration-300 ease-in-out',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        )}
-      >
-        {/* Brand Header */}
-        <div className="h-16 px-5 border-b border-kria-border flex items-center justify-between flex-shrink-0">
+      <aside className={cn(
+        'fixed inset-y-0 left-0 z-[60] flex w-[248px] flex-col border-r border-kria-border bg-[#090E19] transition-transform duration-200 lg:translate-x-0',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full'
+      )}>
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-kria-border px-5">
           <Link href="/" className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-electric-dark to-electric flex items-center justify-center font-black text-white text-sm shadow-glow">
-              K
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-wide text-white">KRIA AI</span>
-                <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-electric/20 text-electric-light border border-electric/30">
-                  Command
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 font-medium">KRIA TECH Operations</p>
-            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-electric to-blue-700 text-sm font-black text-white shadow-lg shadow-blue-950/40">K</span>
+            <span>
+              <span className="block text-sm font-bold tracking-wide text-white">KRIA AI</span>
+              <span className="mt-0.5 block text-[10px] text-slate-500">KRIA TECH workspace</span>
+            </span>
           </Link>
-
-          {/* Close button inside drawer for mobile */}
           <button
+            type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-kria-800"
-            aria-label="Close Navigation"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-white lg:hidden"
+            aria-label="Close navigation"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Safety Gate Banner */}
-        <div className="mx-3 mt-3 p-2.5 rounded-lg bg-kria-850 border border-electric/20 flex items-center gap-2 flex-shrink-0">
-          <ShieldCheck className="h-4 w-4 text-electric-light flex-shrink-0" />
-          <p className="text-[11px] text-slate-300 leading-tight">
-            <strong className="text-white">Strict Gate:</strong> External actions require human approval.
-          </p>
-        </div>
+        {navigation}
 
-        {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all group',
-                  isActive
-                    ? 'bg-electric text-white shadow-glow'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-kria-800'
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon
-                    className={cn(
-                      'h-4 w-4 transition-colors flex-shrink-0',
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-electric-light'
-                    )}
-                  />
-                  <span>{item.label}</span>
-                </div>
-
-                {item.badge && (
-                  <span
-                    className={cn(
-                      'text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider',
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : item.isApprovalGate
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-kria-800 text-slate-400 border border-kria-border'
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Workspace Footer */}
-        <div className="p-3 border-t border-kria-border bg-kria-950/60 flex-shrink-0">
-          <div className="p-2.5 rounded-lg bg-kria-850 border border-kria-border flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <div>
-                <p className="text-xs font-semibold text-slate-200">KRIA Workspace</p>
-                <p className="text-[10px] text-slate-400">Acrylic & Gifting Hub</p>
-              </div>
-            </div>
-            <Zap className="h-3.5 w-3.5 text-electric-light" />
+        <div className="shrink-0 border-t border-kria-border p-4">
+          <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-3 py-2.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="text-xs font-medium text-slate-300">Human approval required</span>
           </div>
         </div>
       </aside>
