@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Database, Sparkles, UserCheck, LogOut, Shield } from 'lucide-react';
+import { Database, UserCheck, LogOut, Shield } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 interface HeaderProps {
@@ -11,7 +10,7 @@ interface HeaderProps {
   subtitle?: string;
 }
 
-export function Header({ title = 'Command Center', subtitle = 'KRIA TECH Growth & Operations' }: HeaderProps) {
+export function Header({ title = 'Workspace', subtitle = 'KRIA TECH operations' }: HeaderProps) {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<{ email: string; role: 'owner' | 'staff' }>({
     email: '',
@@ -24,32 +23,29 @@ export function Header({ title = 'Command Center', subtitle = 'KRIA TECH Growth 
   );
 
   useEffect(() => {
+    let active = true;
     async function loadUser() {
-      if (isSupabaseConfigured) {
-        try {
-          const supabase = createClient();
-          const {
-            data: { user },
-          } = await supabase.auth.getUser();
-
-          if (user) {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', user.id)
-              .single();
-
-            setCurrentUser({
-              email: user.email || 'user@kriatech.com',
-              role: (profile?.role as 'owner' | 'staff') || 'staff',
-            });
-          }
-        } catch {
-          // Keep current fallback state
-        }
+      if (!isSupabaseConfigured) return;
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!active || !user) return;
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        if (!active) return;
+        setCurrentUser({
+          email: user.email || '',
+          role: (profile?.role as 'owner' | 'staff') || 'staff',
+        });
+      } catch {
+        // Keep a safe staff fallback when the session cannot be resolved.
       }
     }
-    loadUser();
+    void loadUser();
+    return () => { active = false; };
   }, [isSupabaseConfigured]);
 
   async function handleSignOut() {
@@ -57,93 +53,44 @@ export function Header({ title = 'Command Center', subtitle = 'KRIA TECH Growth 
       const supabase = createClient();
       await supabase.auth.signOut();
     }
-
     router.push('/login');
     router.refresh();
   }
 
   return (
-    <header className="h-16 border-b border-kria-border bg-kria-900/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-30">
-      <div>
-        <h1 className="text-base font-bold text-white tracking-tight">{title}</h1>
-        <p className="text-xs text-slate-400 hidden sm:block">{subtitle}</p>
+    <header className="sticky top-14 z-30 lg:top-0 flex h-16 items-center justify-between border-b border-kria-border bg-kria-900/90 px-4 backdrop-blur-xl sm:px-6">
+      <div className="min-w-0 pl-10 lg:pl-0">
+        <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">{title}</h1>
+        <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Database Status Indicator */}
+      <div className="flex shrink-0 items-center gap-3">
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+          className={`hidden items-center gap-2 rounded-full border px-2.5 py-1.5 text-[10px] font-medium sm:flex ${
             isSupabaseConfigured
-              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-              : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
+              ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-300'
+              : 'border-slate-700 bg-slate-800/60 text-slate-400'
           }`}
-          title={isSupabaseConfigured ? 'Connected to Supabase live instance' : 'Operating in resilient Demo Data mode. Configure .env.local for live database.'}
+          title={isSupabaseConfigured ? 'Supabase environment variables are configured' : 'Supabase is not configured'}
         >
           <Database className="h-3 w-3" />
-          <span className="hidden md:inline">
-            {isSupabaseConfigured ? 'Supabase Live' : 'Demo Mode (Offline Safe)'}
+          {isSupabaseConfigured ? 'Database configured' : 'Demo / offline'}
+        </div>
+
+        <div className="flex items-center gap-2 border-l border-kria-border pl-3">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-kria-border bg-kria-800 text-slate-300">
+            {currentUser.role === 'owner' ? <Shield className="h-4 w-4 text-electric-light" /> : <UserCheck className="h-4 w-4 text-slate-400" />}
           </span>
-        </div>
-
-        {/* Quick Actions Dropdown / Direct Links */}
-        <div className="hidden sm:flex items-center gap-2">
-          <Link
-            href="/leads"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-kria-800 hover:bg-kria-700 text-slate-200 border border-kria-border transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5 text-electric-light" />
-            Add Lead
-          </Link>
-
-          <Link
-            href="/products"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-kria-800 hover:bg-kria-700 text-slate-200 border border-kria-border transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5 text-electric-light" />
-            Add Product
-          </Link>
-
-          <Link
-            href="/content"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-electric hover:bg-electric-dark text-white transition-colors shadow-glow"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Generate
-          </Link>
-        </div>
-
-        {/* User Session & Role Badge */}
-        <div className="flex items-center gap-2 pl-2 border-l border-kria-border">
-          <div className="h-8 w-8 rounded-full bg-kria-800 border border-kria-border flex items-center justify-center text-slate-300">
-            {currentUser.role === 'owner' ? (
-              <Shield className="h-4 w-4 text-electric-light" />
-            ) : (
-              <UserCheck className="h-4 w-4 text-amber-400" />
-            )}
-          </div>
-          <div className="hidden lg:block text-left">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-200">
-                {currentUser.role === 'owner' ? 'Owner Workspace' : 'Staff Workspace'}
-              </span>
-              <span
-                className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
-                  currentUser.role === 'owner'
-                    ? 'bg-electric/20 text-electric-light border border-electric/30'
-                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                }`}
-              >
-                {currentUser.role}
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-400">{currentUser.email}</p>
-          </div>
-
+          <span className="hidden min-w-0 lg:block">
+            <span className="block text-xs font-semibold text-slate-200">{currentUser.role === 'owner' ? 'Owner' : 'Workspace user'}</span>
+            <span className="block max-w-[170px] truncate text-[10px] text-slate-500">{currentUser.email || 'Session not loaded'}</span>
+          </span>
           <button
+            type="button"
             onClick={handleSignOut}
-            title="Sign Out"
-            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-kria-800 rounded-lg transition-colors ml-1"
-            aria-label="Sign Out"
+            title="Sign out"
+            aria-label="Sign out"
+            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-white/[0.05] hover:text-rose-300"
           >
             <LogOut className="h-4 w-4" />
           </button>
