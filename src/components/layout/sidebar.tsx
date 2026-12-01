@@ -31,20 +31,57 @@ interface NavItem {
   isApprovalGate?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Business Goals',
+    items: [
+      { label: 'Overview', href: '/', icon: LayoutDashboard },
+      { label: 'Sales Workflow', href: '/sales-workflow', icon: Zap, badge: '8-Step' },
+    ],
+  },
+  {
+    title: 'Sales & CRM',
+    items: [
+      { label: 'Leads & CRM', href: '/leads', icon: Users },
+      { label: 'Approvals', href: '/approvals', icon: CheckCircle2, isApprovalGate: true, badge: 'Gate' },
+    ],
+  },
+  {
+    title: 'Marketing & Growth',
+    items: [
+      { label: 'SEO Studio', href: '/seo', icon: Search },
+      { label: 'Content Studio', href: '/content', icon: PenTool },
+      { label: 'Competitor Research', href: '/competitors', icon: TrendingUp },
+      { label: 'Campaigns', href: '/campaigns', icon: Megaphone },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { label: 'Products', href: '/products', icon: Package },
+    ],
+  },
+  {
+    title: 'Automation & Execution',
+    items: [
+      { label: 'AI Agents', href: '/agents', icon: Bot, badge: '6' },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+      { label: 'Activity Logs', href: '/activity', icon: History },
+      { label: 'Settings', href: '/settings', icon: Settings },
+    ],
+  },
+];
+
+const MOBILE_QUICK_ITEMS: NavItem[] = [
   { label: 'Overview', href: '/', icon: LayoutDashboard },
-  { label: 'Sales Workflow', href: '/sales-workflow', icon: Zap, badge: '8-Step' },
-  { label: 'AI Agents', href: '/agents', icon: Bot, badge: '6' },
-  { label: 'Products', href: '/products', icon: Package },
-  { label: 'Leads & CRM', href: '/leads', icon: Users },
-  { label: 'SEO Studio', href: '/seo', icon: Search },
-  { label: 'Content Studio', href: '/content', icon: PenTool },
-  { label: 'Competitor Research', href: '/competitors', icon: TrendingUp },
-  { label: 'Campaigns', href: '/campaigns', icon: Megaphone },
-  { label: 'Approvals', href: '/approvals', icon: CheckCircle2, isApprovalGate: true, badge: 'Gate' },
-  { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { label: 'Activity Logs', href: '/activity', icon: History },
-  { label: 'Settings', href: '/settings', icon: Settings },
+  { label: 'Workflow', href: '/sales-workflow', icon: Zap },
+  { label: 'Approvals', href: '/approvals', icon: CheckCircle2, isApprovalGate: true },
+  { label: 'Leads', href: '/leads', icon: Users },
 ];
 
 export function Sidebar() {
@@ -141,50 +178,57 @@ export function Sidebar() {
           </p>
         </div>
 
-        {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-            const Icon = item.icon;
+        {/* Navigation List (5 Business Operating Areas) */}
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                {section.title}
+              </div>
+              {section.items.map((item) => {
+                const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+                const Icon = item.icon;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all group',
-                  isActive
-                    ? 'bg-electric text-white shadow-glow'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-kria-800'
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
                     className={cn(
-                      'h-4 w-4 transition-colors flex-shrink-0',
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-electric-light'
-                    )}
-                  />
-                  <span>{item.label}</span>
-                </div>
-
-                {item.badge && (
-                  <span
-                    className={cn(
-                      'text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider',
+                      'flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all group',
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : item.isApprovalGate
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-kria-800 text-slate-400 border border-kria-border'
+                        ? 'bg-electric text-white shadow-glow'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-kria-800'
                     )}
                   >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+                    <div className="flex items-center gap-2.5">
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 transition-colors flex-shrink-0',
+                          isActive ? 'text-white' : 'text-slate-400 group-hover:text-electric-light'
+                        )}
+                      />
+                      <span>{item.label}</span>
+                    </div>
+
+                    {item.badge && (
+                      <span
+                        className={cn(
+                          'text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider',
+                          isActive
+                            ? 'bg-white/20 text-white'
+                            : item.isApprovalGate
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : 'bg-kria-800 text-slate-400 border border-kria-border'
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Workspace Footer */}
@@ -201,6 +245,30 @@ export function Sidebar() {
           </div>
         </div>
       </aside>
+
+      {/* Mobile Bottom Quick-Navigation Bar */}
+      <nav
+        aria-label="Mobile Quick Navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-kria-900/95 backdrop-blur-md border-t border-kria-border px-2 flex items-center justify-around z-40"
+      >
+        {MOBILE_QUICK_ITEMS.map((item) => {
+          const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-semibold transition-colors',
+                isActive ? 'text-electric-light' : 'text-slate-400 hover:text-slate-200'
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </>
   );
 }

@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   ArrowRight,
   ShieldCheck,
-  Clock
+  Clock,
+  Zap,
+  IndianRupee
 } from 'lucide-react';
 import { getProducts } from '@/lib/services/products';
 import { getLeads } from '@/lib/services/leads';
@@ -27,21 +29,46 @@ export default function OverviewPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [workflowSummary, setWorkflowSummary] = useState<{
+    activeRuns: number;
+    dueFollowUps: number;
+    confirmedOrders: number;
+    totalRevenueInr: number;
+  }>({
+    activeRuns: 0,
+    dueFollowUps: 0,
+    confirmedOrders: 0,
+    totalRevenueInr: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [prodRes, leadRes, apprRes, actRes] = await Promise.all([
+        const [prodRes, leadRes, apprRes, actRes, wfRes] = await Promise.all([
           getProducts(),
           getLeads(),
           getApprovals(),
           getActivityLogs(),
+          fetch('/api/workflows/b2b-bulk-order')
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
         ]);
         setProducts(prodRes.data);
         setLeads(leadRes.data);
         setApprovals(apprRes.data);
         setActivities(actRes.data);
+        if (wfRes && wfRes.success) {
+          const dueCount =
+            (wfRes.follow_ups?.due?.length || 0) +
+            (wfRes.follow_ups?.overdue?.length || 0);
+          setWorkflowSummary({
+            activeRuns: wfRes.runs?.length || 0,
+            dueFollowUps: dueCount,
+            confirmedOrders: wfRes.revenue?.confirmed_orders || 0,
+            totalRevenueInr: wfRes.revenue?.total_inr || 0,
+          });
+        }
       } catch (err) {
         console.error('Failed loading dashboard metrics:', err);
       } finally {
@@ -54,7 +81,11 @@ export default function OverviewPage() {
   const totalLeads = leads.length;
   const newLeads = leads.filter((l) => l.status === 'new').length;
   const qualifiedLeads = leads.filter((l) => l.status === 'qualified' || l.status === 'negotiation').length;
-  const pendingApprovals = approvals.filter((a) => a.status === 'pending').length;
+  const pendingApprovalsList = approvals.filter((a) => a.status === 'pending');
+  const pendingApprovals = pendingApprovalsList.length;
+  const highRiskPending = pendingApprovalsList.filter(
+    (a) => a.risk_level === 'high' || a.risk_level === 'critical'
+  ).length;
   const totalProducts = products.length;
 
   return (
@@ -129,7 +160,7 @@ export default function OverviewPage() {
               <span className="text-xs text-slate-400">action gates</span>
             </div>
             <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between border-t border-kria-border/60 pt-2">
-              <span>Risk: 1 Critical</span>
+              <span>High/Critical: <strong className="text-slate-200">{highRiskPending}</strong></span>
               <Link href="/approvals" className="text-electric-light hover:underline font-medium">
                 Resolve now
               </Link>
@@ -176,6 +207,81 @@ export default function OverviewPage() {
                 Manage
               </Link>
             </div>
+          </div>
+        </div>
+
+        {/* 5 Business Operating Areas & Live B2B Workflow Summary */}
+        <div className="p-4 sm:p-5 rounded-xl bg-kria-card border border-kria-border space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Zap className="h-4 w-4 text-electric-light" />
+                KRIA Business Operating System
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Outcome-driven 8-stage bulk sales workflow connecting leads, owner approvals, follow-ups, and revenue.
+              </p>
+            </div>
+            <Link
+              href="/sales-workflow"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-electric hover:bg-electric-dark text-white transition-colors self-start sm:self-auto"
+            >
+              Open B2B Sales Workflow
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3 rounded-lg bg-kria-surface border border-kria-border/70">
+              <div className="text-[11px] text-slate-400">Active Workflows</div>
+              <div className="mt-1 text-lg font-bold text-white">
+                {loading ? '...' : workflowSummary.activeRuns}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-kria-surface border border-kria-border/70">
+              <div className="text-[11px] text-slate-400">Due / Overdue Follow-Ups</div>
+              <div className="mt-1 text-lg font-bold text-amber-400">
+                {loading ? '...' : workflowSummary.dueFollowUps}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-kria-surface border border-kria-border/70">
+              <div className="text-[11px] text-slate-400">Confirmed Orders</div>
+              <div className="mt-1 text-lg font-bold text-emerald-400">
+                {loading ? '...' : workflowSummary.confirmedOrders}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-kria-surface border border-kria-border/70">
+              <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                <IndianRupee className="h-3 w-3 text-emerald-400" />
+                Confirmed Revenue
+              </div>
+              <div className="mt-1 text-lg font-bold text-emerald-400">
+                {loading ? '...' : `₹${workflowSummary.totalRevenueInr.toLocaleString()}`}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-1">
+            <Link href="/sales-workflow" className="p-3 rounded-lg bg-kria-900 hover:bg-kria-850 border border-kria-border transition-colors">
+              <div className="text-[11px] font-bold text-electric-light uppercase tracking-wider">1. Business Goals</div>
+              <p className="text-xs text-slate-300 mt-1">8-stage bulk magnetic frame pipeline</p>
+            </Link>
+            <Link href="/leads" className="p-3 rounded-lg bg-kria-900 hover:bg-kria-850 border border-kria-border transition-colors">
+              <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider">2. Sales & CRM</div>
+              <p className="text-xs text-slate-300 mt-1">Leads, quotes, follow-ups & replies</p>
+            </Link>
+            <Link href="/seo" className="p-3 rounded-lg bg-kria-900 hover:bg-kria-850 border border-kria-border transition-colors">
+              <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">3. Marketing & Growth</div>
+              <p className="text-xs text-slate-300 mt-1">SEO, content, competitors & campaigns</p>
+            </Link>
+            <Link href="/products" className="p-3 rounded-lg bg-kria-900 hover:bg-kria-850 border border-kria-border transition-colors">
+              <div className="text-[11px] font-bold text-purple-400 uppercase tracking-wider">4. Operations</div>
+              <p className="text-xs text-slate-300 mt-1">SKUs, MOQ tiers & manufacturing specs</p>
+            </Link>
+            <Link href="/agents" className="p-3 rounded-lg bg-kria-900 hover:bg-kria-850 border border-kria-border transition-colors">
+              <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">5. Automation</div>
+              <p className="text-xs text-slate-300 mt-1">6 AI agents, approvals & audit logs</p>
+            </Link>
           </div>
         </div>
 
